@@ -35,6 +35,8 @@ def column_label(type_name, precision, scale):
         return native
     entry = ts.LO_BY_NAME.get((type_name or "").upper())
     name = (type_name or "").upper() if entry is not None else (type_name or "")
+    if entry is None:
+        entry = ts.EXTERNAL_BY_NAME.get((type_name or "").strip().upper())
     params = entry["params"] if entry is not None else ""
     if params == "PRECISION,SCALE":
         if precision and precision > 0:
@@ -682,7 +684,6 @@ def rebuild(engine, table, definition, plan, checks=(), not_null=(), skip_indexe
     if db.in_transaction:
         raise DriverError(errors.PENDING_CHANGES, tabella=table)
     key_names = _key_names(db, table, load_definition(db, table)[1])
-    _normalize_auto_value(definition, _strict(engine))
     foreign_keys_before = db.execute("PRAGMA foreign_keys").fetchone()[0]
     try:
         db.execute("PRAGMA foreign_keys=OFF")
@@ -708,18 +709,6 @@ def rebuild(engine, table, definition, plan, checks=(), not_null=(), skip_indexe
             db.execute("PRAGMA foreign_keys=%d" % foreign_keys_before)
         except sqlite.Error:
             pass
-
-
-def _normalize_auto_value(definition, strict):
-    key = definition.primary_key()
-    if len(key) != 1:
-        return
-    column = definition.column(key[0])
-    if column is None or column.label.upper() != "INTEGER":
-        return
-    for clause in column.clauses:
-        if clause.kind == "PK" and clause.text.upper() in ("PRIMARY KEY", "PRIMARY KEY AUTOINCREMENT"):
-            clause.text = "PRIMARY KEY" + (" AUTOINCREMENT" if strict else "")
 
 
 def _check_nulls(db, table, column, key_names):

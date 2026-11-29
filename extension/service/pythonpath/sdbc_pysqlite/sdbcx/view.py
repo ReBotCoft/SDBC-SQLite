@@ -83,10 +83,13 @@ class ViewContainer(Collection):
         warnings = structure.create_view(self._connection._engine, name, command)
         for warning in warnings:
             logger.warning(logger.label_of(self, "appendByDescriptor"), str(warning), self._connection._log_code)
+        logger.info(logger.label_of(self, "appendByDescriptor"), "view <%s> created" % name,
+                    self._connection._log_code)
         return name
 
     def _drop(self, name):
         structure.drop_view(self._connection._engine, name)
+        logger.info(logger.label_of(self, "dropByName"), "<%s> dropped" % name, self._connection._log_code)
 
     def _new_descriptor(self):
         return ViewDescriptor(self._connection)

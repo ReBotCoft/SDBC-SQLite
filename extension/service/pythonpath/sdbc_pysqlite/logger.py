@@ -2,6 +2,7 @@
 # Copyright (c) 2026 ReBotCoft
 
 import functools
+import itertools
 import logging
 import logging.handlers
 import os
@@ -21,6 +22,7 @@ logging.addLevelName(INFO, "INFO")
 
 _PACKAGE_PREFIX = "sdbc_pysqlite."
 _MAX_ARGUMENT_LENGTH = 10000
+_MAX_RESULT_LENGTH = 500
 
 _logger = logging.getLogger("sdbc_pysqlite")
 _logger.propagate = False
@@ -28,7 +30,9 @@ _logger.addHandler(logging.NullHandler())
 _logger.setLevel(logging.ERROR)
 
 _lock = threading.Lock()
-_state = {"trace": False, "file": None, "days": None, "handler": None}
+_local = threading.local()
+_state = {"trace": False, "file": None, "days": None, "handler": None, "session_pid": None}
+_object_numbers = itertools.count(1)
 
 
 class _Handler(logging.handlers.TimedRotatingFileHandler):
@@ -82,6 +86,10 @@ def configure(ctx):
             _state.update(file=log_file, days=settings.retention_days, handler=handler)
         _state["trace"] = settings.trace
         _logger.setLevel(TRACE if settings.trace else INFO)
+        if settings.trace and _state["session_pid"] != os.getpid():
+            _state["session_pid"] = os.getpid()
+            _logger.log(TRACE, "session start pid=%d" % os.getpid(),
+                        extra={"label": "logger.configure", "code": ""})
     if settings.error:
         error("logger.configure", settings.error)
     return settings
@@ -125,6 +133,38 @@ def label_of(obj, method):
     return _label(obj, method)
 
 
+def _object_number(obj):
+    number = getattr(obj, "_log_number", None)
+    if number is None:
+        number = next(_object_numbers)
+        try:
+            obj._log_number = number
+        except Exception:
+            return 0
+    return number
+
+
+def _trace_label(obj, method):
+    module = type(obj).__module__
+    if module.startswith(_PACKAGE_PREFIX):
+        module = module[len(_PACKAGE_PREFIX):]
+    return "%s.%s#%d.%s" % (module, type(obj).__name__, _object_number(obj), method)
+
+
+def _result_text(value):
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return "<bytes %d>" % len(value)
+    if type(value).__module__.startswith(_PACKAGE_PREFIX):
+        return "<%s#%d>" % (type(value).__name__, _object_number(value))
+    try:
+        text = repr(value)
+    except Exception:
+        text = "<%s>" % type(value).__name__
+    if len(text) > _MAX_RESULT_LENGTH:
+        text = text[:_MAX_RESULT_LENGTH] + "..."
+    return text
+
+
 def _connection_code(obj):
     for _ in range(4):
         code = getattr(obj, "_log_code", None)
@@ -134,6 +174,16 @@ def _connection_code(obj):
         if obj is None:
             break
     return ""
+
+
+def _argument_text(value):
+    if (not type(value).__module__.startswith(_PACKAGE_PREFIX) and hasattr(value, "getPropertyValue")
+            and hasattr(value, "getPropertySetInfo")):
+        try:
+            return "PropertySet(Name=%r)" % (value.getPropertyValue("Name"),)
+        except Exception:
+            pass
+    return _short(value)
 
 
 def _short(value):
@@ -146,6 +196,14 @@ def _short(value):
 def _exception_text(exception):
     message = getattr(exception, "Message", None)
     return "%s: %s" % (type(exception).__name__, message if message else exception)
+
+
+def _exception_brief(exception):
+    code = getattr(exception, "ErrorCode", None)
+    text = " ".join(_exception_text(exception).split())
+    if len(text) > _MAX_RESULT_LENGTH:
+        text = text[:_MAX_RESULT_LENGTH] + "..."
+    return "%s%s" % ("code=%s " % code if code is not None else "", text)
 
 
 def _is_sql_exception(exception):
@@ -161,20 +219,35 @@ def _wrap(name, function):
     def wrapper(self, *args, **kwargs):
         label = _label(self, name)
         code = _connection_code(self)
-        if _state["trace"]:
-            _logger.log(TRACE, "(%s)" % ", ".join(_short(a) for a in args),
-                        extra={"label": label, "code": code})
+        tracing = _state["trace"]
+        trace_label = None
+        depth = getattr(_local, "depth", 0)
+        mark = "@%x %s" % (threading.get_ident() & 0xffffff, "~" if depth else "")
+        if tracing:
+            trace_label = _trace_label(self, name)
+            _logger.log(TRACE, "%s(%s)" % (mark, ", ".join(_argument_text(a) for a in args)),
+                        extra={"label": trace_label, "code": code})
+        _local.depth = depth + 1
         try:
-            return function(self, *args, **kwargs)
+            result = function(self, *args, **kwargs)
         except Exception as exception:
             if not _is_sql_exception(exception):
                 error(label, _exception_text(exception), code)
+            if tracing:
+                _logger.log(TRACE, mark + "!! " + _exception_brief(exception), extra={"label": trace_label, "code": code})
             raise
+        finally:
+            _local.depth = depth
+        if tracing:
+            _logger.log(TRACE, mark + "-> " + _result_text(result), extra={"label": trace_label, "code": code})
+        return result
     return wrapper
 
 
 def traced(cls):
     for name, member in list(vars(cls).items()):
+        if isinstance(member, (staticmethod, classmethod)):
+            continue
         if not name.startswith("_") and callable(member):
             setattr(cls, name, _wrap(name, member))
     return cls

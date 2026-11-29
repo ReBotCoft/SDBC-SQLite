@@ -60,6 +60,51 @@ class TypeTests(unittest.TestCase):
         self.assertEqual(ts.display_size(kind("LO_BOOLEAN")), 5)
 
 
+class NumericPrecisionScaleTests(unittest.TestCase):
+
+    def test_without_numbers_the_maximum_is_declared(self):
+        for label in ("NUMERIC", "DECIMAL", "LO_NUMERIC", "numeric", "MONEY", "XYZ"):
+            column = kind(label)
+            self.assertEqual((column.code, column.kind, column.size, column.scale),
+                             (ts.NUMERIC, ts.K_NUMERIC, 38, 18), label)
+
+    def test_numbers_in_the_label_are_read(self):
+        self.assertEqual(kind("DECIMAL(12,2)")[2:4], (12, 2))
+        self.assertEqual(kind("NUMERIC(10,3)")[2:4], (10, 3))
+        self.assertEqual(kind("LO_NUMERIC(8,1)")[2:4], (8, 1))
+        self.assertEqual(kind("DECIMAL(12)")[2:4], (12, 0))
+        self.assertEqual(kind("decimal( 12 , 2 )")[2:4], (12, 2))
+
+    def test_numbers_over_the_maximum_are_reduced(self):
+        self.assertEqual(kind("NUMERIC(50,40)")[2:4], (38, 18))
+        self.assertEqual(kind("DECIMAL(0,5)")[2:4], (38, 18))
+
+    def test_name_is_kept_and_kind_stays_numeric(self):
+        self.assertEqual(kind("DECIMAL(12,2)").name, "DECIMAL")
+        self.assertEqual(kind("MONEY(8,2)").name, "MONEY")
+        self.assertEqual(kind("MONEY(8,2)").kind, ts.K_NUMERIC)
+
+    def test_type_info_declares_the_parameters(self):
+        rows = {r[0]: r for r in ts.type_info_rows()}
+        for name in ("NUMERIC", "DECIMAL", "LO_NUMERIC"):
+            row = rows[name]
+            self.assertEqual((row[2], row[5], row[13], row[14]), (38, "PRECISION,SCALE", 0, 18), name)
+        self.assertEqual(rows["LO_DECIMAL"][2], 18)
+        self.assertEqual(rows["LO_DECIMAL"][5], "PRECISION,SCALE")
+        self.assertEqual(rows["LO_DECIMAL"][14], 18)
+
+    def test_floating_point_and_lo_decimal_are_unchanged(self):
+        for name in ("REAL", "FLOAT", "DOUBLE", "LO_REAL", "LO_DOUBLE"):
+            column = kind(name)
+            self.assertEqual((column.size, column.scale), (0, 0), name)
+        rows = {r[0]: r for r in ts.type_info_rows()}
+        for name in ("REAL", "DOUBLE", "LO_REAL", "LO_DOUBLE"):
+            self.assertEqual((rows[name][5], rows[name][13], rows[name][14]), (None, 0, 0), name)
+        self.assertEqual(kind("LO_DECIMAL")[2:4], (18, 0))
+        self.assertEqual(kind("LO_DECIMAL(10,2)")[2:4], (10, 2))
+        self.assertEqual(kind("LO_DECIMAL").kind, ts.K_DECIMAL)
+
+
 class CodeToNameTests(unittest.TestCase):
     def test_every_lo_type_is_found_from_its_code(self):
         expected = {4: "LO_INTEGER", 5: "LO_SMALLINT", -6: "LO_TINYINT", -5: "LO_BIGINT", 12: "LO_VARCHAR",

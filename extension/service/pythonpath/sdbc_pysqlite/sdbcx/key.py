@@ -98,6 +98,7 @@ class Key(PropertyObject, XColumnsSupplier, XDataDescriptorFactory):
         return descriptor
 
 
+@traced
 class KeyDescriptor(PropertyObject, XColumnsSupplier):
     _definitions = KEY_DEFINITIONS
     _defaults = {"UpdateRule": 3, "DeleteRule": 3}

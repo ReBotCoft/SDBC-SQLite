@@ -89,6 +89,7 @@ class Index(PropertyObject, XColumnsSupplier, XDataDescriptorFactory):
         return IndexDescriptor(self._connection, dict(self._values))
 
 
+@traced
 class IndexDescriptor(PropertyObject, XColumnsSupplier):
     _definitions = INDEX_DEFINITIONS
     _implementation_name = IDENTIFIER + ".IndexDescriptor"

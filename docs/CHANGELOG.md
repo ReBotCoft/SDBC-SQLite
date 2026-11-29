@@ -4,6 +4,49 @@ This file describes the changes in the versions of **SDBC-SQLite (PySQLite)** th
 
 ---
 
+## V1.3.0
+
+### Numeric type handling
+
+- Fixed the recognition of precision and scale for columns declared `NUMERIC`, `DECIMAL` and `LO_NUMERIC`. Previously LibreOffice Base could interpret them as columns with no decimal digits, so the fractional part was lost on saving (for example, `7.75` became `7`).
+- Parameterized SQL declarations, such as `DECIMAL(12,2)`, now expose their precision and scale correctly; Base shows them in the table structure as "Length" and "Decimal places".
+- For columns declared without numeric parameters, the driver exposes a default precision of 38 and a scale of 18. Base therefore shows the values with 18 fixed decimal places, for example `7.750000000000000000`.
+- New columns created with Base's table design interface are initialized with Length 38 and Decimal places 0.
+- The changes concern the metadata exposed to Base and do not alter the storage format or the data already present in databases.
+
+### Diagnostic log
+
+- Extended the logging of calls that return a value, adding a `-> value` line after each call.
+- Introduced progressive identifiers for object instances, for example `Class#3`, making it possible to tell apart different objects of the same class in the diagnostic paths.
+- Added a session start identifier, recorded with the line `session start pid=…`.
+- Extended the logging of structural operations to views: creating and dropping a view produce messages similar to those already provided for tables (`view <name> created`, `<name> dropped`).
+- Fixed the identification of the internal call `Connection.find`, previously reported as `builtins.str#0.find`.
+- Added the `tools\read_log.py` tool for reading and filtering the diagnostic log.
+
+### Automatic numbering
+
+- Fixed the preservation of the `AUTOINCREMENT` attribute when Base requires a table to be rebuilt after a change to its structure.
+- Existing primary keys keep their original definition, regardless of the current value of the `AutoIncrementReuse` option. The option still applies to new primary keys.
+
+### Driver version
+
+- Fixed how the version returned by the driver's interfaces and its metadata is determined.
+- The methods `getDriverVersion`, `getDriverMajorVersion`, `getDriverMinorVersion`, `getMajorVersion` and `getMinorVersion` now obtain the version information from the installed extension, avoiding missing or incorrect values.
+
+### Documentation
+
+- Updated the user manual (§6.2) to describe how decimals are handled in columns created with Base's structure and in SQL columns declared without numeric parameters.
+
+### Tests
+
+- Extended the automatic suite to 746 tests.
+- Successfully completed 40 test scenarios in LibreOffice 26.8.3.1 on Windows 11, using SQLite 3.54.1.
+- Extended test coverage to writes following external changes, triggers, WAL mode, interface methods not previously covered, and the determination of the driver version.
+- Verified how writes are handled under concurrency and in the presence of triggers: error 50322 with block reading, `SQLITE_BUSY` when `LockTimeoutSeconds` expires, and error 1811 when a trigger prevents the write.
+- Documented a behavior observed with block reading: after changes made by other connections, Base's table control may show repeated rows or stale values.
+
+---
+
 ## V1.2.0
 
 ### Manuals built into the extension

@@ -25,6 +25,7 @@ from sdbc_pysqlite.errors import DriverError
 from sdbc_pysqlite.logger import traced
 
 
+@traced
 class Enumeration(unohelper.Base, XEnumeration):
     def __init__(self, items):
         self._items = list(items)
@@ -211,6 +212,7 @@ class Collection(unohelper.Base, ServiceInfoMixin, XNameAccess, XIndexAccess, XE
         pass
 
 
+@traced
 class DescriptorCollection(Collection):
 
     def __init__(self, connection, factory=None):

@@ -513,6 +513,28 @@ class SqlLogTests(SdbcxCase):
         self.assertIn("INFO", text)
         self.assertIn("column <n> of <t> renamed to <nome>", text)
 
+    def _log_text(self):
+        from sdbc_pysqlite import logger
+        with open(logger._state["file"], encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_view_created_and_dropped_through_the_view_container_are_written_to_the_log(self):
+        views = self.catalog.getViews()
+        views.appendByDescriptor(fill(views.createDataDescriptor(), Name="vv", Command="SELECT id FROM t"))
+        text = self._log_text()
+        self.assertIn("view <vv> created", text)
+        self.assertIn("ViewContainer.appendByDescriptor", text)
+        views.dropByName("vv")
+        text = self._log_text()
+        self.assertIn("<vv> dropped", text)
+        self.assertIn("ViewContainer.dropByName", text)
+
+    def test_view_already_created_by_sql_is_not_written_as_created(self):
+        self.sql("CREATE VIEW vw AS SELECT id FROM t")
+        views = self.catalog.getViews()
+        views.appendByDescriptor(fill(views.createDataDescriptor(), Name="vw", Command="SELECT id FROM t"))
+        self.assertNotIn("view <vw> created", self._log_text())
+
 
 if __name__ == "__main__":
     unittest.main()

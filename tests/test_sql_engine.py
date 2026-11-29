@@ -91,7 +91,7 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual([r[3] for r in rows], ["id", "name", "note", "price"])
         self.assertEqual(rows[0][10], 0)
         self.assertEqual(rows[2][5], "LO_VARIANT")
-        self.assertEqual(rows[3][8], 0)
+        self.assertEqual((rows[3][6], rows[3][8]), (10, 2))
 
     def test_primary_keys(self):
         rows = schema.primary_keys_rows(self.db, "c")[1]

@@ -63,6 +63,7 @@ class Column(PropertyObject, XDataDescriptorFactory):
         return ColumnDescriptor(self._connection, values)
 
 
+@traced
 class ColumnDescriptor(PropertyObject, XDataDescriptorFactory):
     _definitions = COLUMN_DEFINITIONS
     _defaults = _COLUMN_DEFAULTS

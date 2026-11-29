@@ -877,7 +877,9 @@ The parameter remains part of the saved address. To return to the value of the d
 
 The sizes declared by a type must not be interpreted as a promise that any other SQLite program will apply the same checks. SQLite can keep in an ordinary column contents different from those the driver expects; the error may emerge when PySQLite tries to read or convert them.
 
-The external names `DECIMAL` and `NUMERIC` do not activate the `LO_DECIMAL` representation. A column with no declared type, or declared `ANY`, is presented by the driver as `LO_VARIANT`.
+The external names `DECIMAL` and `NUMERIC` do not activate the `LO_DECIMAL` representation.
+
+**Decimals of a column created from Base's table structure.** When you add a column of type `NUMERIC`, `DECIMAL` or `LO_NUMERIC` from the structure of a table, Base offers Length 38 and Decimal places 0: the decimals must be entered by the user, otherwise the column has none. The value of 18 decimal places applies instead to columns declared without numbers in parentheses, for example those created with an SQL command or imported. A column with no declared type, or declared `ANY`, is presented by the driver as `LO_VARIANT`.
 
 ### **6.3. Appendix C — Added functions and conventions**
 

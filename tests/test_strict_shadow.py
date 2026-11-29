@@ -136,7 +136,7 @@ class GeneratedAndVirtualTests(unittest.TestCase):
             self.db.execute("CREATE VIRTUAL TABLE x_trame USING fts5(titolo, testo)")
         except sqlite.Error:
             self.skipTest("FTS5 non disponibile in questa libreria")
-        self.db.execute("INSERT INTO x_trame VALUES ('Mazinga', 'robot gigante')")
+        self.db.execute("INSERT INTO x_trame VALUES ('Title04', 'robot gigante')")
 
     def test_shadow_tables_are_hidden(self):
         self._fts()
@@ -155,7 +155,7 @@ class GeneratedAndVirtualTests(unittest.TestCase):
     def test_reading_a_virtual_table_with_match(self):
         self._fts()
         result = self.engine.run("SELECT titolo FROM x_trame WHERE x_trame MATCH 'robot'").result
-        self.assertEqual(result.store.get(1), ("Mazinga",))
+        self.assertEqual(result.store.get(1), ("Title04",))
         self.assertEqual(result.columns[0].ctype.name, "LO_VARIANT")
 
     def test_generic_error_text_is_neutral(self):

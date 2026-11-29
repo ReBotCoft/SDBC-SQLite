@@ -118,6 +118,7 @@ def _error(owner, error, method):
     return error
 
 
+@traced
 class TableDescriptor(PropertyObject, XColumnsSupplier, XKeysSupplier, XIndexesSupplier):
     _definitions = TABLE_DEFINITIONS
     _defaults = {"Type": "TABLE"}

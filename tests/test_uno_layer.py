@@ -251,8 +251,8 @@ class UnoLayerTests(unittest.TestCase):
 
     def test_driver_version_is_the_extension_version(self):
         class Provider:
-            def getExtensionVersion(self, identifier):
-                return "1.0.0" if identifier == IDENTIFIER else ""
+            def getExtensionList(self):
+                return (("altra.estensione", "9.9.9"), (IDENTIFIER, "1.0.0"))
 
         context = make_context(self.log_dir)
         context.getValueByName = lambda name: Provider() if name.endswith("PackageInformationProvider") else None
@@ -261,6 +261,17 @@ class UnoLayerTests(unittest.TestCase):
         meta = self.connect(driver, PREFIX + self.db).getMetaData()
         self.assertEqual(meta.getDriverVersion(), "1.0.0")
         self.assertEqual((meta.getDriverMajorVersion(), meta.getDriverMinorVersion()), (1, 0))
+
+    def test_driver_version_extension_not_in_the_list_is_zero(self):
+        class Provider:
+            def getExtensionList(self):
+                return (("altra.estensione", "9.9.9"),)
+
+        context = make_context(self.log_dir)
+        context.getValueByName = lambda name: Provider() if name.endswith("PackageInformationProvider") else None
+        driver = driver_module.Driver(context)
+        self.assertEqual((driver.getMajorVersion(), driver.getMinorVersion()), (0, 0))
+        self.assertEqual(self.connect(driver, PREFIX + self.db).getMetaData().getDriverVersion(), "")
 
     def test_driver_version_unreadable_is_zero(self):
         driver = self.driver()
@@ -299,7 +310,7 @@ class UnoLayerTests(unittest.TestCase):
         self.assertRegex(code, r"^[0-9a-f]{6}$")
         self.assertIn("address=<%s>" % (PREFIX + self.db), opened[0]["message"])
         self.assertIn("path=<%s>" % self.db, opened[0]["message"])
-        by_label = {line["label"].strip(): line["code"] for line in lines}
+        by_label = {re.sub(r"#\d+", "", line["label"].strip()): line["code"] for line in lines}
         self.assertEqual(by_label["sdbc.connection.Connection.createStatement"], code)
         self.assertEqual(by_label["sdbc.statement.Statement.getResultSet"], code)
         self.assertEqual(by_label["sdbc.connection.Connection.getMetaData"], code)
@@ -315,7 +326,7 @@ class UnoLayerTests(unittest.TestCase):
     def test_lines_without_connection_have_empty_code(self):
         driver = self.driver()
         driver.acceptsURL(PREFIX + "x")
-        lines = [line for line in self.log_lines() if line["label"].strip().endswith("Driver.acceptsURL")]
+        lines = [line for line in self.log_lines() if re.sub(r"#\d+", "", line["label"].strip()).endswith("Driver.acceptsURL")]
         self.assertEqual(lines[0]["code"], "")
 
     def test_warning_goes_to_the_log_even_with_trace_off(self):

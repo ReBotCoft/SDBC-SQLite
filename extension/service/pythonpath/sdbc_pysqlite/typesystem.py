@@ -27,6 +27,9 @@ TINYINT = -6
 
 UNLIMITED = 2147483647
 
+NUMERIC_PRECISION = 38
+NUMERIC_SCALE = 18
+
 K_INT = "int"
 K_REAL = "real"
 K_NUMERIC = "numeric"
@@ -57,7 +60,7 @@ _LO = [
     _entry("LO_BIGINT", BIGINT, K_INT, 0, "", 0, 0, True, auto_increment=True),
     _entry("LO_REAL", REAL, K_REAL, 0, "", 0, 0, True),
     _entry("LO_DOUBLE", DOUBLE, K_REAL, 0, "", 0, 0, True),
-    _entry("LO_NUMERIC", NUMERIC, K_NUMERIC, 0, "", 0, 0, True),
+    _entry("LO_NUMERIC", NUMERIC, K_NUMERIC, NUMERIC_PRECISION, "PRECISION,SCALE", 0, NUMERIC_SCALE, True),
     _entry("LO_DECIMAL", DECIMAL, K_DECIMAL, 18, "PRECISION,SCALE", 0, 18, True),
     _entry("LO_CHAR", CHAR, K_TEXT, UNLIMITED, "LENGTH", 0, 0, True),
     _entry("LO_VARCHAR", VARCHAR, K_TEXT, UNLIMITED, "LENGTH", 0, 0, True),
@@ -80,7 +83,7 @@ _EXTERNAL_BY_CODE = [
     (VARCHAR, K_TEXT, UNLIMITED, ["TEXT", "VARCHAR", "CHAR", "NCHAR", "NVARCHAR", "CHARACTER",
                                   "NATIVE CHARACTER", "VARYING CHARACTER", "CLOB"]),
     (BOOLEAN, K_BOOL, 0, ["BOOLEAN", "BOOL"]),
-    (NUMERIC, K_NUMERIC, 0, ["NUMERIC", "DECIMAL"]),
+    (NUMERIC, K_NUMERIC, NUMERIC_PRECISION, ["NUMERIC", "DECIMAL"]),
     (DATE, K_DATE, 10, ["DATE"]),
     (TIME, K_TIME, 15, ["TIME"]),
     (TIMESTAMP, K_TIMESTAMP, 29, ["TIMESTAMP", "DATETIME"]),
@@ -89,7 +92,9 @@ _EXTERNAL_BY_CODE = [
 _EXTERNAL = []
 for _code, _kind, _precision, _names in _EXTERNAL_BY_CODE:
     for _name in _names:
-        _EXTERNAL.append(_entry(_name, _code, _kind, _precision, "", 0, 0, False))
+        _numeric = _kind == K_NUMERIC
+        _EXTERNAL.append(_entry(_name, _code, _kind, _precision, "PRECISION,SCALE" if _numeric else "",
+                                0, NUMERIC_SCALE if _numeric else 0, False))
 EXTERNAL_BY_NAME = {e["name"]: e for e in _EXTERNAL}
 
 STRICT_SUFFIX = "_ST"
@@ -178,13 +183,24 @@ def classify(label):
     entry = EXTERNAL_BY_NAME.get(name)
     if entry is None:
         entry = _fallback(name)
+    if entry["kind"] == K_NUMERIC:
+        return _column_type(entry, name, *_numeric_numbers(first, second))
     return _column_type(entry, name, entry["precision"], 0)
+
+
+def _numeric_numbers(first, second):
+    if first is None or first <= 0:
+        return NUMERIC_PRECISION, NUMERIC_SCALE
+    scale = second if second is not None else 0
+    return min(first, NUMERIC_PRECISION), min(max(0, scale), NUMERIC_SCALE)
 
 
 def _lo_numbers(entry, first, second):
     name = entry["name"]
     if name in ("LO_CHAR", "LO_VARCHAR", "LO_BINARY", "LO_VARBINARY"):
         return (first if first is not None and first > 0 else entry["precision"]), 0
+    if name == "LO_NUMERIC":
+        return _numeric_numbers(first, second)
     if name == "LO_DECIMAL":
         if first is None:
             return entry["precision"], 0

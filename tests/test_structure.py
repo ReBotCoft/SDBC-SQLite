@@ -379,13 +379,20 @@ class RebuildTests(StructureCase):
         self.sql("INSERT INTO Ordini (cliente) VALUES (1)")
         self.assertEqual(self.all("SELECT MAX(id) FROM Ordini"), [(4,)])
 
-    def test_reuse_setting_drives_the_rewritten_table(self):
+    def test_rebuild_keeps_the_autoincrement_of_the_table_whatever_the_reuse_setting(self):
         self.engine.options = Options(100, 50, "free", True)
         self.alter("nota", "LO_VARCHAR(40)")
-        self.assertNotIn("AUTOINCREMENT", self.master("Ordini"))
+        self.assertIn("AUTOINCREMENT", self.master("Ordini"))
         self.engine.options = Options(100, 50, "free", False)
         self.alter("nota", "LO_VARCHAR(41)")
         self.assertIn("AUTOINCREMENT", self.master("Ordini"))
+
+    def test_rebuild_does_not_add_autoincrement_to_a_table_that_has_none(self):
+        self.sql('CREATE TABLE "Semplice" ("id" INTEGER PRIMARY KEY, "nota" LO_VARCHAR(30))')
+        self.engine.options = Options(100, 50, "free", False)
+        structure.alter_column(self.engine, "Semplice", "nota", ColumnSpec("nota", "LO_VARCHAR(40)", False, None, False))
+        self.assertNotIn("AUTOINCREMENT", self.master("Semplice"))
+        self.assertIn('"id" INTEGER PRIMARY KEY', self.master("Semplice"))
 
     def test_set_primary_key_with_duplicates_is_refused(self):
         self.sql('CREATE TABLE "p" ("a" TEXT, "b" TEXT)')
@@ -540,6 +547,11 @@ class LabelTests(unittest.TestCase):
         self.assertEqual(structure.column_label("LO_DECIMAL", 10, 2), "LO_DECIMAL(10,2)")
         self.assertEqual(structure.column_label("LO_VARCHAR", 50, 0), "LO_VARCHAR(50)")
         self.assertEqual(structure.column_label("LO_VARCHAR", 0, 0), "LO_VARCHAR")
+        self.assertEqual(structure.column_label("DECIMAL", 12, 2), "DECIMAL(12,2)")
+        self.assertEqual(structure.column_label("NUMERIC", 38, 0), "NUMERIC(38,0)")
+        self.assertEqual(structure.column_label("LO_NUMERIC", 10, 3), "LO_NUMERIC(10,3)")
+        self.assertEqual(structure.column_label("NUMERIC", 0, 0), "NUMERIC")
+        self.assertEqual(structure.column_label("DOUBLE", 0, 0), "DOUBLE")
         self.assertEqual(structure.column_label("LO_TIMESTAMP", 29, 3), "LO_TIMESTAMP(3)")
         self.assertEqual(structure.column_label("LO_INTEGER", 10, 0), "LO_INTEGER")
         self.assertEqual(structure.column_label("INTEGER", 0, 0), "INTEGER")

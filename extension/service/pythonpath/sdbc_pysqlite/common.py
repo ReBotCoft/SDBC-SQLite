@@ -18,9 +18,12 @@ from sdbc_pysqlite.logger import traced
 def extension_version(ctx):
     try:
         provider = ctx.getValueByName("/singletons/com.sun.star.deployment.PackageInformationProvider")
-        return str(provider.getExtensionVersion(IDENTIFIER) or "")
+        for item in provider.getExtensionList():
+            if item[0] == IDENTIFIER:
+                return str(item[1] or "")
     except Exception:
-        return ""
+        pass
+    return ""
 
 
 def version_part(version, index):
