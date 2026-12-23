@@ -154,9 +154,9 @@ _CATALOG = {
         "Connection closed with uncommitted changes: they were discarded."),
     errors.OLD_LIBRARY: (
         "A", "01000",
-        "La libreria SQLite è la versione {versione}; il driver è provato con la 3.54.1 o successive. "
+        "La libreria SQLite è la versione {versione}; il driver è provato con la 3.55.0 o successive. "
         "L'apertura continua, ma alcune funzioni potrebbero non funzionare.",
-        "The SQLite library is version {versione}; the driver is tested with 3.54.1 or later. "
+        "The SQLite library is version {versione}; the driver is tested with 3.55.0 or later. "
         "The connection is opened anyway, but some features may not work."),
     errors.QUERY_NO_ROWS: (
         "A", "01000",

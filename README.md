@@ -1,6 +1,6 @@
 # SDBC Driver for SQLite (LibreOffice Base)
 
-A generic driver, written in Python and distributed as an `.oxt` extension, that lets LibreOffice Base use an external SQLite file. The engine is an official SQLite (3.54.1) that ships inside the extension: the driver depends neither on the `sqlite3` module of LibreOffice's Python nor on LibreOffice's `sqlite3.dll`.
+A generic driver, written in Python and distributed as an `.oxt` extension, that lets LibreOffice Base use an external SQLite file. The engine is an official SQLite (3.55.0) that ships inside the extension: the driver depends neither on the `sqlite3` module of LibreOffice's Python nor on LibreOffice's `sqlite3.dll`.
 
 > **Notice.** This software is free, experimental and provided "as is", without any warranty. You use it at your own risk, including the risk of data loss or corruption. Always work on a backup copy of your database. To the maximum extent permitted by law, the author is not liable for any damage arising from its use. No support, maintenance or future compatibility is promised.
 
@@ -57,7 +57,7 @@ Usage limitations, diagnostic messages and possible solutions are described in t
 
 **Not supported:** 32-bit Windows, Windows on ARM processors, Linux and macOS. On these systems the driver does not start and says so with a message.
 
-**SQLite included in the extension.** The package includes SQLite 3.54.1 and does not require installing the SQLite engine or Python separately. The bundled library is for Windows x64; the extension does not use the system SQLite library.
+**SQLite included in the extension.** The package includes SQLite 3.55.0 and does not require installing the SQLite engine or Python separately. The bundled library is for Windows x64; the extension does not use the system SQLite library.
 
 ## License
 

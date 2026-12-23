@@ -25,7 +25,7 @@ SCENARIO = {
         ('resultset_36', 'getPropertySetInfo', [], '<object>', 'propertysetinfo_37'),
         ('propertysetinfo_37', 'getProperties', [], ()),
         ('resultset_36', 'next', [], True),
-        ('resultset_36', 'getString', [1], '3.54.1'),
+        ('resultset_36', 'getString', [1], '3.55.0'),
         ('resultset_36', 'next', [], False),
         ('resultset_36', 'close', [], None),
         ('statement_34', 'close', [], None),

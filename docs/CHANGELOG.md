@@ -4,6 +4,19 @@ This file describes the changes in the versions of **SDBC-SQLite (PySQLite)** th
 
 ---
 
+## V1.3.1
+
+### SQLite library
+
+- Updated the SQLite library included in the extension from version 3.54.1 to **3.55.0**. There are no other changes to the driver.
+- Warning 50.204 about an older SQLite library now names 3.55.0 as the tested version. With the library bundled in the extension the warning does not appear.
+
+### Testing
+
+- Passed the 746 automated tests and the 40 test scenarios in LibreOffice 26.8.4.1 on Windows 11, using SQLite 3.55.0.
+
+---
+
 ## V1.3.0
 
 ### Numeric type handling

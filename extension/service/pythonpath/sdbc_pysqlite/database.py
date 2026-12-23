@@ -19,7 +19,7 @@ ConnectionOptions = namedtuple(
     "full_load_limit window_size transaction_mode date_time_format date_time_zone names_language "
     "auto_increment_reuse row_id_as_key old_library_warning defensive_mode untrusted_schema limits_profile")
 
-TESTED_SQLITE_VERSION = (3, 54, 1)
+TESTED_SQLITE_VERSION = (3, 55, 0)
 
 OpenedDatabase = namedtuple("OpenedDatabase", "connection path full_path options warnings")
 
